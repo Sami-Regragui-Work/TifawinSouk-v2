@@ -16,7 +16,11 @@ Route::get('/products/{product}', [ProductController::class, 'show'])->name('pro
 Route::get('/shop/categories', [ProductController::class, 'categories'])->name('shop.categories');
 
 Route::get('/dashboard', function () {
-    return view('dashboard');
+    return view('dashboard', [
+        'stats' => auth()->user()->isAdmin()
+            ? \App\Filament\Widgets\AdminDashboard::stats()
+            : null,
+    ]);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
@@ -57,6 +61,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
         Route::prefix('orders')->name('orders.')->group(function () {
             Route::get('/', [AdminOrderController::class, 'index'])->name('index');
             Route::get('/{order}', [AdminOrderController::class, 'show'])->name('show');
+            Route::patch('/{order}', [AdminOrderController::class, 'update'])->name('update');
         });
 
         Route::prefix('users')->name('users.')->group(function () {

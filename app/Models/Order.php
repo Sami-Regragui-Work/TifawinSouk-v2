@@ -13,7 +13,16 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Order extends Model
 {
-    protected $fillable = ['client_id'];
+    public const STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+
+    protected $fillable = ['client_id', 'status'];
+
+    protected $attributes = ['status' => 'pending'];
+
+    public function isCancellable(): bool
+    {
+        return $this->status === 'pending';
+    }
 
     public function client()
     {

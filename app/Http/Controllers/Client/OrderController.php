@@ -37,7 +37,7 @@ class OrderController extends Controller
                 ]);
             }
 
-            $order = Order::create(['client_id' => $user->id]);
+            $order = Order::create(['client_id' => $user->id, 'status' => 'pending']);
 
             foreach ($cart->products as $item) {
                 // Re-read under lock so two checkouts cannot oversell.
@@ -74,16 +74,25 @@ class OrderController extends Controller
         return view('client.orders.show', compact('order'));
     }
 
-    /** Cancel an order and put its quantities back into stock. */
+    /**
+     * Cancel a still-pending order: status becomes "cancelled" (the order
+     * stays in the history) and its quantities go back into stock, once.
+     */
     public function destroy(Order $order): RedirectResponse
     {
+        if (! $order->isCancellable()) {
+            return back()->withErrors([
+                'order' => "An order with status \"{$order->status}\" can no longer be cancelled.",
+            ]);
+        }
+
         DB::transaction(function () use ($order) {
             foreach ($order->products as $product) {
-                $product->increment('stock', (int) $product->pivot->quantity);
+                Product::withTrashed()->whereKey($product->id)
+                    ->increment('stock', (int) $product->pivot->quantity);
             }
 
-            $order->products()->detach();
-            $order->delete();
+            $order->update(['status' => 'cancelled']);
         });
 
         return redirect()->route('client.orders.index')

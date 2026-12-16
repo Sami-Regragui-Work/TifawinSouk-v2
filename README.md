@@ -4,7 +4,7 @@ A Laravel e-commerce / souk (marketplace) application built with Laravel 12, Bla
 
 A visitor can browse the public catalogue (category list, products by category with pagination, product detail, search by name); an administrator manages categories and products (CRUD, server-side validation, image upload) through the Filament panel and Blade admin pages. The schema also carries the v2 client extension — cart and orders with cash-on-delivery checkout — built on the carts/orders tables and client order pages already present in this iteration.
 
-> **Honest scope:** checkout creates an order with snapshotted prices and decrements stock; payment is cash on delivery only. There is **no online payment, no order-status workflow (pending/shipped/delivered), no supplier-facing UI, and no REST API**. See [Known gaps](#known-gaps).
+> **Honest scope:** checkout creates an order with snapshotted prices and decrements stock; payment is cash on delivery only. There is **no online payment, no supplier-facing UI, and no REST API**. See [Known gaps](#known-gaps).
 
 ---
 
@@ -43,7 +43,7 @@ Design diagrams (ERD, class diagram, use-case diagram) are kept in `assets/diagr
 - One cart per client (unique `carts.client_id`), one row per product in the cart (unique pivot pair).
 - Add / update quantity / remove, always validated against current stock.
 - Checkout (`POST /client/orders`) runs in one transaction: it re-checks stock under row locks, snapshots `price_at_purchase`, decrements stock, and empties the cart. An empty cart or insufficient stock creates no order.
-- My Orders list, order detail, and cancellation (restores stock). `OwnsOrder` middleware returns `403` for orders belonging to someone else.
+- Orders carry a status (`pending → confirmed → shipped → delivered`, or `cancelled`). My Orders list and order detail show it; a still-pending order can be cancelled by its owner, which restores stock exactly once and keeps the order in the history. `OwnsOrder` middleware returns `403` for orders belonging to someone else.
 
 **3. Authentication & roles (Laravel Breeze)**
 
@@ -53,7 +53,8 @@ Design diagrams (ERD, class diagram, use-case diagram) are kept in `assets/diagr
 **4. Administration**
 
 - Filament panel at `/admin`: users/people, categories (title, slug, description), products (name, reference, description, price, stock, category, image upload to the `public` disk). Slug and reference are generated automatically when left empty; price and stock are validated (`>= 0`).
-- Blade pages: category CRUD at `/categories` (admin-only, with success/error notifications), users at `/admin/users`, orders at `/admin/orders` (list + detail with client contact info).
+- Blade pages: category CRUD at `/categories` (admin-only, with success/error notifications), users at `/admin/users`, orders at `/admin/orders` (list with status filter + detail with client contact info, and status updates; cancelling restores stock, cancelled/delivered are final).
+- Dashboard statistics for admins — users, products, categories, orders, revenue (snapshotted lines of non-cancelled orders), low-stock count (≤ 5) and orders by status — shown on the Filament dashboard widget and on the Blade `/dashboard`.
 - Categories and products use **soft deletes**: deleted records can be filtered and restored from the Filament panel.
 - Seeders and factories populate roles, demo accounts, and a small demo catalogue (spices, oils & honey, crafts) so the catalogue is not empty.
 
@@ -76,10 +77,10 @@ Design diagrams (ERD, class diagram, use-case diagram) are kept in `assets/diagr
 | `product_suppliers` | product ↔ supplier link (schema only, no UI yet) |
 | `carts` | one per client (`client_id` unique) |
 | `cart_products` | pivot with `quantity`, unique per (cart, product) |
-| `orders` | `client_id` FK |
+| `orders` | `client_id` FK, `status` (pending/confirmed/shipped/delivered/cancelled) |
 | `order_products` | pivot with `quantity` and `price_at_purchase` snapshot |
 
-Key code: `Shop\ProductController` (storefront), `Client\CartController`, `Client\OrderController` (checkout/cancel), `Admin\OrderController`, `CategoryController`, `UserController`, middleware `AdminMiddleware` / `OwnsOrder`.
+Key code: `Shop\ProductController` (storefront), `Client\CartController`, `Client\OrderController` (checkout/cancel), `Admin\OrderController` (status workflow), `CategoryController`, `UserController`, middleware `AdminMiddleware` / `OwnsOrder`, and `Filament\Widgets\AdminDashboard::stats()` for the dashboard numbers.
 
 ## <div id="getting-started">🚀 Getting Started</div>
 
@@ -108,10 +109,11 @@ Seeders create local development accounts (see `database/seeders/`); change or r
 | `POST/PATCH/DELETE /client/cart/{product}` | client | Add / update quantity / remove |
 | `GET /client/orders`, `GET /client/orders/{order}` | owner | My orders, order detail |
 | `POST /client/orders` | client | Checkout (cart → order, cash on delivery) |
-| `DELETE /client/orders/{order}` | owner | Cancel order, restore stock |
+| `DELETE /client/orders/{order}` | owner | Cancel a pending order, restore stock |
 | `GET /dashboard`, `/profile` | signed-in | Dashboard, profile |
 | `GET /admin` | admin | Filament panel (users, categories, products) |
-| `GET /admin/orders`, `GET /admin/orders/{order}` | admin | All orders |
+| `GET /admin/orders`, `GET /admin/orders/{order}` | admin | All orders, status filter |
+| `PATCH /admin/orders/{order}` | admin | Update order status |
 | `/admin/users…` | admin | Blade user management |
 | `/categories…` | admin | Blade category management |
 | `/login`, `/register`, … | guest | Breeze auth (`routes/auth.php`) |
@@ -122,11 +124,11 @@ Seeders create local development accounts (see `database/seeders/`); change or r
 php artisan test
 ```
 
-The suite covers Breeze auth/profile plus the public catalogue (category list, search/filter, pagination), slug/reference generation, soft deletes and restore, category-list caching, cart stock limits, checkout (snapshot price, stock decrement, empty-cart and oversell guards), order cancellation restoring stock, owner-only order access, admin-only category management, and Client-role registration. Tests run on in-memory SQLite and do not need a Vite build (`withoutVite()`).
+The suite covers Breeze auth/profile plus the public catalogue (category list, search/filter, pagination), slug/reference generation, soft deletes and restore, category-list caching, cart stock limits, checkout (snapshot price, stock decrement, empty-cart and oversell guards), order cancellation restoring stock, owner-only order access, admin-only category management, Client-role registration, the order-status workflow (transitions, final states, stock restored once), and dashboard statistics (revenue excludes cancelled orders). Tests run on in-memory SQLite and do not need a Vite build (`withoutVite()`).
 
 ## <div id="known-gaps">⚠️ Known gaps</div>
 
-- No online payment; checkout is cash on delivery and orders have no status workflow.
+- No online payment; checkout is cash on delivery.
 - Supplier role exists in the schema (`product_suppliers`) but has no UI or permissions of its own.
 - Filament has both a "People" and a "Users" resource over the same `users` table (kept from the original project).
 - Deleting a category soft-deletes it; its products stay in the catalogue without a visible category until it is restored.

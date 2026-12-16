@@ -20,6 +20,7 @@
                                 <tr class="[&_th]:px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                                     <th>N°</th>
                                     <th>Date</th>
+                                    <th>Status</th>
                                     <th>Total</th>
                                     <th>Action</th>
                                 </tr>
@@ -31,6 +32,7 @@
                                             #{{ $order->id }}
                                         </td>
                                         <td>{{ $order->created_at->format('d/m/Y H:i') }}</td>
+                                    <td>{{ ucfirst($order->status) }}</td>
                                         <td>{{ number_format($order->total(), 2) }} DH</td>
                                         <td>
                                             <a href="{{ route('client.orders.show', $order) }}" class="text-indigo-600 hover:text-indigo-900 font-medium">See Details →</a>

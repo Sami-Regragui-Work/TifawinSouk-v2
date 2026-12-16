@@ -103,7 +103,9 @@ test('cancelling an order restores stock and only the owner can see or cancel it
 
     $this->actingAs($owner)->delete(route('client.orders.destroy', $order))
         ->assertRedirect(route('client.orders.index'));
-    expect(Order::count())->toBe(0)->and($product->fresh()->stock)->toBe(5);
+    expect(Order::count())->toBe(1)
+        ->and($order->fresh()->status)->toBe('cancelled')
+        ->and($product->fresh()->stock)->toBe(5);
 });
 
 test('category management is admin only', function () {
