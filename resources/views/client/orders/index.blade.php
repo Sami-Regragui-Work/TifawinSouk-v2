@@ -28,7 +28,7 @@
                                 @foreach ($orders as $index => $order)
                                     <tr class="hover:bg-gray-50 [&_td]:px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                                         <td>
-                                            #{{ $index }}
+                                            #{{ $order->id }}
                                         </td>
                                         <td>{{ $order->created_at->format('d/m/Y H:i') }}</td>
                                         <td>{{ number_format($order->total(), 2) }} DH</td>
@@ -46,8 +46,8 @@
                 </div>
             @else
                 <div class="text-center py-20">
-                    <h3 class="text-white">No orders yet!</h3>
-                    <a href="{{-- route('client.products.index') --}}" class="bg-blue-500 text-white px-4 py-2 rounded">Shop Now</a>
+                    <h3 class="text-gray-700 dark:text-gray-300 mb-4">No orders yet!</h3>
+                    <a href="{{ route('products.index') }}" class="bg-blue-500 text-white px-4 py-2 rounded">Shop Now</a>
                 </div>
             @endif
 

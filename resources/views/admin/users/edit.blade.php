@@ -14,7 +14,7 @@
         <label for="email">Email:</label><br>
         <input value="{{ $user->email }}" type="email" required id="email" name="email"><br><br>
         <label for="password">Password:</label><br>
-        <input type="password" id="password" name="password" required><br><br>
+        <input type="password" id="password" name="password" placeholder="Leave blank to keep current password"><br><br>
         <label for="phone">Phone:</label><br>
         <input value="{{ $user->phone }}" type="text" id="phone" name="phone" required><br><br>
         <label for="address">Address:</label><br>
@@ -25,7 +25,7 @@
                 <option value="Client">Client</option>
                 <option value="Supplier">Supplier</option>
                 <option value="Admin" selected>Admin</option>
-            @elseif ($user->role_id == 1)
+            @elseif ($user->role_id == 2)
                 <option value="Client">Client</option>
                 <option value="Supplier" selected>Supplier</option>
                 <option value="Admin">Admin</option>

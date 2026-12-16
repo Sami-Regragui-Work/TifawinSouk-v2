@@ -40,10 +40,10 @@ class ProductResource extends Resource
         return $schema->schema([
             TextInput::make('name')->label('Product Name')->required(),
             TextInput::make('description')->label('Product Description')->required(),
-            TextInput::make('price')->numeric()->label('Product Price')->required(),
-            TextInput::make('stock')->numeric()->label('Stock Quantity')->required(),
+            TextInput::make('price')->numeric()->minValue(0)->label('Product Price')->required(),
+            TextInput::make('stock')->numeric()->minValue(0)->integer()->label('Stock Quantity')->required(),
             Select::make('categorie_id')->label('Product Categorie')->required()->options(getCategories()),
-            FileUpload::make('image')->label('Product Image')->required(),
+            FileUpload::make('image_path')->label('Product Image')->image()->disk('public')->directory('products'),
         ]);
     }
 

@@ -19,7 +19,7 @@
         <input for="role" id="role" name="role" value="{{ $user->role->name }}" readonly><br><br>
         <div class="btns">
             <a href="{{ route('admin.users.edit', compact('user')) }}">Edit</a>
-            <a href="{{ route('admin.index')}}">Close</a>
+            <a href="{{ route('admin.users.index')}}">Close</a>
         </div>
 </body>
 </html>

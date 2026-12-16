@@ -22,7 +22,7 @@ return new class extends Migration
 
             $table->foreignId('categorie_id')
                   ->constrained('categories')
-                  ->cascadeOnDelete()->default;
+                  ->cascadeOnDelete();
 
             $table->timestamps();
         });

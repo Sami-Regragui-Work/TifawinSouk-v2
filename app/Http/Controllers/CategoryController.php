@@ -32,15 +32,15 @@ class CategoryController extends Controller
     }
 
     public function edit($id){
-        $category = category::FindOrFail($id);
+        $category = Category::findOrFail($id);
         return view('admin.categories.edit', compact('category'));
     }
 
-    public function update(request $request ,$id){
-             $category = category::FindOrFail($id) ;
+    public function update(Request $request ,$id){
+             $category = Category::findOrFail($id) ;
 
              $validated = $request->validate([
-                  'title' => 'required' ,
+                  'title' => 'required|max:255' ,
                   'description' => 'nullable'
              ]);
 
@@ -50,7 +50,7 @@ class CategoryController extends Controller
 
     public function destroy($id){
     
-           $category = category::FindOrFail($id);
+           $category = Category::findOrFail($id);
 
            $category->delete();
            return redirect('/categories');

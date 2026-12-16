@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -43,8 +44,10 @@ class RegisteredUserController extends Controller
             'address' => $request->address,
             'phone' => $request->phone,
             'password' => Hash::make($request->password),
-            'role_id' => 2
+            'role_id' => Role::firstOrCreate(['name' => 'Client'])->id
         ]);
+
+        $user->cart()->create();
 
         event(new Registered($user));
 

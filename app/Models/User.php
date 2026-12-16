@@ -5,6 +5,8 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Notifications\Notifiable;
 
 
@@ -18,7 +20,7 @@ use Illuminate\Notifications\Notifiable;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|User query()
  * @mixin \Eloquent
  */
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
@@ -42,7 +44,18 @@ class User extends Authenticatable
     }
 
     public function cart(){
-        return $this->hasOne(Cart::class);
+        return $this->hasOne(Cart::class, 'client_id');
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role?->name === 'Admin';
+    }
+
+    /** Only admins may enter the Filament panel at /admin. */
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->isAdmin();
     }
 
     /**

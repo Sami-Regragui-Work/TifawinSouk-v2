@@ -15,9 +15,17 @@ use App\Models\User;
 class Cart extends Model
 {
     use HasFactory;
+
+    protected $fillable = ['client_id'];
+
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'client_id');
+    }
+
+    public function total(): float
+    {
+        return (float) $this->products->sum(fn ($product) => $product->pivot->quantity * $product->price);
     }
     public function products()
     {
