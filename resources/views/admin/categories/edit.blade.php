@@ -80,11 +80,15 @@
     @csrf
     <div>
         <label>title categry</label>
-        <input type="text" name="title" value="{{ $category->title }}" required>
+        <input type="text" name="title" value="{{ old('title', $category->title) }}" required>
     </div>
 
     <div>
-        <label>description</label>
+        <label>Slug</label>
+        <input type="text" name="slug" value="{{ old('slug', $category->slug) }}">
+    </div>
+    <div>
+        <label>Description</label>
         <textarea name="description">{{ $category->description }}</textarea>
     </div>
 

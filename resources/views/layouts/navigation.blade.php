@@ -15,6 +15,9 @@
                     <x-nav-link :href="route('products.index')" :active="request()->routeIs('home', 'products.*')">
                         {{ __('Shop') }}
                     </x-nav-link>
+                    <x-nav-link :href="route('shop.categories')" :active="request()->routeIs('shop.categories')">
+                        {{ __('Categories') }}
+                    </x-nav-link>
                     @auth
                         <x-nav-link :href="route('client.cart.index')" :active="request()->routeIs('client.cart.*')">
                             {{ __('Cart') }}

@@ -10,7 +10,8 @@ class CategoryFactory extends Factory
     public function definition(): array
     {
         return [
-            'title' => fake()->unique()->word(),
+            'title' => $title = fake()->unique()->words(2, true),
+            'slug' => \Illuminate\Support\Str::slug($title).'-'.fake()->unique()->numberBetween(1, 999999),
             'description' => fake()->sentence(),
         ];
     }

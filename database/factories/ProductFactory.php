@@ -12,6 +12,7 @@ class ProductFactory extends Factory
     {
         return [
             'name' => fake()->words(3, true),
+            'reference' => 'REF-'.fake()->unique()->numerify('#####'),
             'description' => fake()->sentence(),
             'price' => fake()->randomFloat(2, 10, 500),
             'stock' => fake()->numberBetween(1, 50),

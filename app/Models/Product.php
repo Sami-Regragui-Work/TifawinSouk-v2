@@ -4,13 +4,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'name',
+        'reference',
         'description',
         'price',
         'stock',
@@ -26,6 +28,15 @@ class Product extends Model
     //     'image_path' => 'x',
     //     'categorie_id' => 1,
     // ];
+    protected static function booted(): void
+    {
+        static::creating(function (Product $product) {
+            if (empty($product->reference)) {
+                $product->reference = 'REF-'.strtoupper(\Illuminate\Support\Str::random(8));
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return ['price' => 'decimal:2', 'stock' => 'integer'];

@@ -16,7 +16,14 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class CategoriesResource extends Resource
 {
@@ -29,18 +36,36 @@ class CategoriesResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->schema([
-            TextInput::make('title')->required(),
+            TextInput::make('title')->required()->maxLength(255),
+            TextInput::make('slug')->maxLength(255)->alphaDash()
+                ->unique(ignoreRecord: true)
+                ->helperText('Leave empty to generate one from the title.'),
             TextInput::make('description')
         ]);
     }
 
     public static function table(Table $table): Table
     {
-        return $table->columns([
-            TextColumn::make('id'),
-            TextColumn::make('title'),
-            TextColumn::make('description'),
-        ]);
+        return $table
+            ->columns([
+                TextColumn::make('id'),
+                TextColumn::make('title')->searchable(),
+                TextColumn::make('slug')->searchable(),
+                TextColumn::make('description'),
+            ])
+            ->filters([TrashedFilter::make()])
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
+                RestoreAction::make(),
+                ForceDeleteAction::make(),
+            ]);
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->withoutGlobalScopes([SoftDeletingScope::class]);
     }
 
     public static function getRelations(): array

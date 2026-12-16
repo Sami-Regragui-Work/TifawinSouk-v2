@@ -7,55 +7,59 @@ use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
-    public function index(){
-        $categories = Category::all();
+    public function index()
+    {
+        $categories = Category::orderBy('title')->get();
+
         return view('admin.categories.index', compact('categories'));
     }
 
-    public function create(){
+    public function create()
+    {
         return view('admin.categories.create');
     }
 
-    public function store(Request $request){
-
-        $request->validate([
-            'title' => 'required|max:255' ,
-            'description' => 'nullable' ,
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => 'required|max:255',
+            'slug' => 'nullable|alpha_dash|max:255|unique:categories,slug',
+            'description' => 'nullable',
         ]);
 
-        Category::create([
-            'title' => $request->title, 
-            'description' => $request->description,
-        ]);
+        Category::create($validated);
 
-        return redirect('/categories') ;
+        return redirect('/categories')->with('success', 'Category created.');
     }
 
-    public function edit($id){
+    public function edit($id)
+    {
         $category = Category::findOrFail($id);
+
         return view('admin.categories.edit', compact('category'));
     }
 
-    public function update(Request $request ,$id){
-             $category = Category::findOrFail($id) ;
+    public function update(Request $request, $id)
+    {
+        $category = Category::findOrFail($id);
 
-             $validated = $request->validate([
-                  'title' => 'required|max:255' ,
-                  'description' => 'nullable'
-             ]);
+        $validated = $request->validate([
+            'title' => 'required|max:255',
+            'slug' => 'nullable|alpha_dash|max:255|unique:categories,slug,'.$category->id,
+            'description' => 'nullable',
+        ]);
 
-            $category->update($validated);
-            return redirect('/categories');
+        $category->update($validated);
+
+        return redirect('/categories')->with('success', 'Category updated.');
     }
 
-    public function destroy($id){
-    
-           $category = Category::findOrFail($id);
+    public function destroy($id)
+    {
+        $category = Category::findOrFail($id);
 
-           $category->delete();
-           return redirect('/categories');
-           
+        $category->delete(); // soft delete: restorable from the Filament panel
+
+        return redirect('/categories')->with('success', 'Category deleted.');
     }
-
-    
 }

@@ -2,7 +2,7 @@
 
 A Laravel e-commerce / souk (marketplace) application built with Laravel 12, Blade, Tailwind CSS, Livewire, and a Filament admin panel. It models three roles — **Admin**, **Supplier**, and **Client** — around categories, products, carts, and orders.
 
-A visitor can browse and search the public storefront; a signed-in client can fill a cart and check out (cash on delivery — there is no payment gateway), list their orders with totals in dirhams (DH), view an order's lines, and cancel an order they own (stock is restored). Administrators manage users, categories, and products through the Filament panel and Blade admin pages, and can inspect every order.
+A visitor can browse the public catalogue (category list, products by category with pagination, product detail, search by name); an administrator manages categories and products (CRUD, server-side validation, image upload) through the Filament panel and Blade admin pages. The schema also carries the v2 client extension — cart and orders with cash-on-delivery checkout — built on the carts/orders tables and client order pages already present in this iteration.
 
 > **Honest scope:** checkout creates an order with snapshotted prices and decrements stock; payment is cash on delivery only. There is **no online payment, no order-status workflow (pending/shipped/delivered), no supplier-facing UI, and no REST API**. See [Known gaps](#known-gaps).
 
@@ -31,10 +31,11 @@ Design diagrams (ERD, class diagram, use-case diagram) are kept in `assets/diagr
 
 ## <div id="key-features">🛠 Key Features</div>
 
-**1. Public storefront**
+**1. Public catalogue**
 
-- `/` and `/products` list the catalogue with search (`?q=`) and category filter (`?category=`), pagination, price in DH, and stock state.
-- `/products/{product}` shows the product detail with a quantity picker.
+- `/shop/categories` lists the categories, each linking to its products.
+- `/` and `/products` list the catalogue with search (`?q=`) and category filter (`?category=`), simple pagination, price in DH, and stock state. The category list behind the filter is cached and invalidated whenever a category changes.
+- `/products/{product}` shows the product detail.
 - Guests can browse; adding to the cart requires login.
 
 **2. Cart & checkout (client)**
@@ -51,9 +52,10 @@ Design diagrams (ERD, class diagram, use-case diagram) are kept in `assets/diagr
 
 **4. Administration**
 
-- Filament panel at `/admin`: users/people, categories, products (with image upload to the `public` disk).
-- Blade pages: category CRUD at `/categories` (admin-only), users at `/admin/users`, orders at `/admin/orders` (list + detail with client contact info).
-- A small demo catalogue (spices, oils & honey, crafts) is seeded so the storefront is not empty.
+- Filament panel at `/admin`: users/people, categories (title, slug, description), products (name, reference, description, price, stock, category, image upload to the `public` disk). Slug and reference are generated automatically when left empty; price and stock are validated (`>= 0`).
+- Blade pages: category CRUD at `/categories` (admin-only, with success/error notifications), users at `/admin/users`, orders at `/admin/orders` (list + detail with client contact info).
+- Categories and products use **soft deletes**: deleted records can be filtered and restored from the Filament panel.
+- Seeders and factories populate roles, demo accounts, and a small demo catalogue (spices, oils & honey, crafts) so the catalogue is not empty.
 
 ## <div id="technologies-used">🧰 Technologies Used</div>
 
@@ -69,8 +71,8 @@ Design diagrams (ERD, class diagram, use-case diagram) are kept in `assets/diagr
 |---|---|
 | `roles` | Admin / Supplier / Client |
 | `users` | `role_id` FK, plus `phone` and `address` (both required) |
-| `categories` | `title`, `description` |
-| `products` | `name`, `description`, `price`, `stock`, nullable `image_path`, `categorie_id` FK (spelling kept from the original schema) |
+| `categories` | `title`, unique `slug`, `description`, soft deletes |
+| `products` | `name`, unique `reference`, `description`, `price`, `stock`, nullable `image_path`, `categorie_id` FK (spelling kept from the original schema), soft deletes |
 | `product_suppliers` | product ↔ supplier link (schema only, no UI yet) |
 | `carts` | one per client (`client_id` unique) |
 | `cart_products` | pivot with `quantity`, unique per (cart, product) |
@@ -94,18 +96,14 @@ php artisan serve
 
 For a quick SQLite setup instead of MySQL: set `DB_CONNECTION=sqlite` in `.env` and `touch database/database.sqlite` before migrating.
 
-Seeded development accounts (change or remove them outside local development):
-
-| Role | Email | Password |
-|---|---|---|
-| Admin | `admin@admin.com` | `pass` |
-| Client | `client@client.com` | `pass` |
+Seeders create local development accounts (see `database/seeders/`); change or remove them outside local development.
 
 ## <div id="routes">🧭 Routes</div>
 
 | Method & path | Who | Purpose |
 |---|---|---|
-| `GET /`, `GET /products`, `GET /products/{product}` | public | Storefront, search/filter, product detail |
+| `GET /`, `GET /products`, `GET /products/{product}` | public | Catalogue, search/filter, product detail |
+| `GET /shop/categories` | public | Category list |
 | `GET /client/cart` | client | Cart |
 | `POST/PATCH/DELETE /client/cart/{product}` | client | Add / update quantity / remove |
 | `GET /client/orders`, `GET /client/orders/{order}` | owner | My orders, order detail |
@@ -124,13 +122,14 @@ Seeded development accounts (change or remove them outside local development):
 php artisan test
 ```
 
-The suite (34 tests) covers Breeze auth/profile plus the storefront, cart stock limits, checkout (snapshot price, stock decrement, empty-cart and oversell guards), order cancellation restoring stock, owner-only order access, admin-only category management, and Client-role registration. Tests run on in-memory SQLite and do not need a Vite build (`withoutVite()`).
+The suite covers Breeze auth/profile plus the public catalogue (category list, search/filter, pagination), slug/reference generation, soft deletes and restore, category-list caching, cart stock limits, checkout (snapshot price, stock decrement, empty-cart and oversell guards), order cancellation restoring stock, owner-only order access, admin-only category management, and Client-role registration. Tests run on in-memory SQLite and do not need a Vite build (`withoutVite()`).
 
 ## <div id="known-gaps">⚠️ Known gaps</div>
 
 - No online payment; checkout is cash on delivery and orders have no status workflow.
 - Supplier role exists in the schema (`product_suppliers`) but has no UI or permissions of its own.
 - Filament has both a "People" and a "Users" resource over the same `users` table (kept from the original project).
+- Deleting a category soft-deletes it; its products stay in the catalogue without a visible category until it is restored.
 - No REST API, no email notifications on order placement, no product reviews/ratings.
 - Category/product names are not unique in the schema (seeders use `firstOrCreate`/`updateOrCreate` by name/title).
 

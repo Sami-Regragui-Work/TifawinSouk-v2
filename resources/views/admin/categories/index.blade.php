@@ -1,3 +1,9 @@
+@if (session('success'))
+    <p style="background:#d4edda;color:#155724;padding:10px;border-radius:4px;">{{ session('success') }}</p>
+@endif
+@if ($errors->any())
+    <p style="background:#f8d7da;color:#721c24;padding:10px;border-radius:4px;">{{ $errors->first() }}</p>
+@endif
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -127,6 +133,7 @@
             <tr>
                 <th>ID</th>
                 <th>nom category </th>
+                <th>slug</th>
                 <th>descreption</th>
                 <th>action</th>
             </tr>
@@ -136,6 +143,7 @@
             <tr>
                 <td>{{ $category->id }}</td>
                 <td><strong>{{ $category->title }}</strong></td>
+                <td>{{ $category->slug }}</td>
                 <td>{{ $category->description ?? 'ne pas de description' }}</td>
                 </td>
                 <td>

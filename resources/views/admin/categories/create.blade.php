@@ -79,7 +79,11 @@
     @csrf
     <div>
         <label>nom Category</label>
-        <input type="text" name="title" required>
+        <input type="text" name="title" value="{{ old('title') }}" required>
+    </div>
+    <div>
+        <label>Slug (optional, generated from the name if empty)</label>
+        <input type="text" name="slug" value="{{ old('slug') }}">
     </div>
     
     <div>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class ProductController extends Controller
 {
@@ -25,8 +26,29 @@ class ProductController extends Controller
 
         return view('shop.index', [
             'products' => $products,
-            'categories' => Category::orderBy('title')->get(),
+            'categories' => $this->cachedCategories(),
         ]);
+    }
+
+    /** Public page listing every category, linking to its products. */
+    public function categories()
+    {
+        return view('shop.categories', [
+            'categories' => Category::query()
+                ->withCount('products')
+                ->orderBy('title')
+                ->get(),
+        ]);
+    }
+
+    /** Category list is read on every storefront page: cache it. */
+    private function cachedCategories()
+    {
+        return Cache::remember(
+            Category::CACHE_KEY,
+            now()->addHour(),
+            fn () => Category::orderBy('title')->get()
+        );
     }
 
     public function show(Product $product)

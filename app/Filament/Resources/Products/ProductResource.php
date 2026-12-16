@@ -18,6 +18,13 @@ use Filament\Forms\Components\Select;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
+use Filament\Tables\Filters\TrashedFilter;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\DB;
 
 class ProductResource extends Resource
@@ -38,7 +45,10 @@ class ProductResource extends Resource
         }
 
         return $schema->schema([
-            TextInput::make('name')->label('Product Name')->required(),
+            TextInput::make('name')->label('Product Name')->required()->maxLength(255),
+            TextInput::make('reference')->label('Reference')->maxLength(255)
+                ->unique(ignoreRecord: true)
+                ->helperText('Leave empty to generate one automatically.'),
             TextInput::make('description')->label('Product Description')->required(),
             TextInput::make('price')->numeric()->minValue(0)->label('Product Price')->required(),
             TextInput::make('stock')->numeric()->minValue(0)->integer()->label('Stock Quantity')->required(),
@@ -50,11 +60,27 @@ class ProductResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->columns([
-            TextColumn::make('id'),
-            TextColumn::make('name'),
-            TextColumn::make('stock')
-        ]);
+        return $table
+            ->columns([
+                TextColumn::make('id'),
+                TextColumn::make('reference')->searchable(),
+                TextColumn::make('name')->searchable(),
+                TextColumn::make('price')->money('MAD')->sortable(),
+                TextColumn::make('stock')->sortable(),
+            ])
+            ->filters([TrashedFilter::make()])
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
+                RestoreAction::make(),
+                ForceDeleteAction::make(),
+            ]);
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->withoutGlobalScopes([SoftDeletingScope::class]);
     }
 
     public static function getRelations(): array
